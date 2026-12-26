@@ -217,9 +217,39 @@ end)
 
 ---------- CORE FUNCTIONS ----------
 local function collectIncome()
-    -- Single call replaces 19-slot loop; faster + fewer remote fires (AC-friendly).
-    pcall(function() Remotes.CollectAllBrainrotIncome:InvokeServer() end)
+    local remote = Remotes:FindFirstChild("CollectAllBrainrotIncome")
+    if not remote then
+        local candidates = {}
+        for _, child in ipairs(Remotes:GetChildren()) do
+            if child.Name:lower():find("collect", 1, true) then
+                table.insert(candidates, child.Name .. " (" .. child.ClassName .. ")")
+            end
+        end
+        warn("[Aurora] CollectAllBrainrotIncome was not found. Collect remotes: " .. (#candidates > 0 and table.concat(candidates, ", ") or "none"))
+        return false
+    end
+
+    local ok, result = pcall(function()
+        if remote:IsA("RemoteFunction") then
+            return remote:InvokeServer()
+        elseif remote:IsA("RemoteEvent") then
+            remote:FireServer()
+            return true
+        end
+        error("Unsupported collect remote type: " .. remote.ClassName)
+    end)
+
+    if not ok then
+        warn("[Aurora] Collect income failed: " .. tostring(result))
+        return false
+    end
+    if result == false then
+        warn("[Aurora] Collect income was rejected by the server")
+        return false
+    end
+
     S.collects += 1
+    return true
 end
 
 local function sellBulkHeroes()
