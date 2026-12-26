@@ -217,7 +217,7 @@ end)
 
 ---------- CORE FUNCTIONS ----------
 local function collectIncome()
-    local remote = Remotes:FindFirstChild("CollectAllBrainrotIncome")
+    local remote = Remotes:FindFirstChild("CollectBrainrotIncome")
     if not remote then
         local candidates = {}
         for _, child in ipairs(Remotes:GetChildren()) do
@@ -225,31 +225,37 @@ local function collectIncome()
                 table.insert(candidates, child.Name .. " (" .. child.ClassName .. ")")
             end
         end
-        warn("[Aurora] CollectAllBrainrotIncome was not found. Collect remotes: " .. (#candidates > 0 and table.concat(candidates, ", ") or "none"))
+        warn("[Aurora] CollectBrainrotIncome was not found. Collect remotes: " .. (#candidates > 0 and table.concat(candidates, ", ") or "none"))
         return false
     end
 
-    local ok, result = pcall(function()
-        if remote:IsA("RemoteFunction") then
-            return remote:InvokeServer()
-        elseif remote:IsA("RemoteEvent") then
-            remote:FireServer()
-            return true
+    local collected, failed = 0, 0
+    local lastError = nil
+    for slot = 1, 25 do
+        local slotId = tostring(slot)
+        local ok, result = pcall(function()
+            if remote:IsA("RemoteFunction") then
+                return remote:InvokeServer(slotId)
+            elseif remote:IsA("RemoteEvent") then
+                remote:FireServer(slotId)
+                return true
+            end
+            error("Unsupported collect remote type: " .. remote.ClassName)
+        end)
+
+        if ok and result ~= false then
+            collected += 1
+        else
+            failed += 1
+            lastError = ok and "server rejected slot " .. slotId or tostring(result)
         end
-        error("Unsupported collect remote type: " .. remote.ClassName)
-    end)
-
-    if not ok then
-        warn("[Aurora] Collect income failed: " .. tostring(result))
-        return false
-    end
-    if result == false then
-        warn("[Aurora] Collect income was rejected by the server")
-        return false
     end
 
-    S.collects += 1
-    return true
+    if failed > 0 then
+        warn(string.format("[Aurora] Collect income: %d/25 slots succeeded; last error: %s", collected, tostring(lastError)))
+    end
+    if collected > 0 then S.collects += 1 end
+    return collected > 0
 end
 
 local function sellBulkHeroes()
