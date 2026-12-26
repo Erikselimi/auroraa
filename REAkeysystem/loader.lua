@@ -18,7 +18,7 @@ local RunService   = game:GetService("RunService")
 local Player = Players.LocalPlayer
 
 ---------- CONSTANTS ----------
-local SCRIPT_BASE = "https://raw.githubusercontent.com/notCitruss/Aurora/main/unified/"
+local SCRIPT_BASE = "https://raw.githubusercontent.com/Erikselimi/auroraa/main/REAkeysystem/unified/"
 
 ---------- GAME REGISTRY ----------
 -- PlaceId map (primary lookup)
